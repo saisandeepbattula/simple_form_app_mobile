@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#102a43">
+    <title>LEO LOFTS</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand-lockup">
+            <img class="brand-logo" src="logo-peacock.png" alt="">
+            <p class="brand">LEO LOFTS</p>
+        </div>
+    </header>
+    <main id="app-main"></main>
+    <nav class="bottom-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-screen="birds"><span><img class="nav-logo-icon" src="logo-peacock.png" alt=""></span>Birds</button>
+        <button class="nav-item" data-screen="pairs"><span>♡</span>Breeding</button>
+        <button class="nav-item" data-screen="lofts"><span>⌂</span>Loft</button>
+        <button class="nav-item" data-screen="catalog"><span>☷</span>Catalog</button>
+        <button class="nav-item" data-screen="data"><span>⇧</span>Data</button>
+    </nav>
+    <div id="dialog-root"></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script src="seed-data.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

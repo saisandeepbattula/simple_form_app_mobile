@@ -1,0 +1,36 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.leolofts.mobile.app-mergeDebugResources-17:/values-da/values-da.xml",
+            "map": [
+                {
+                    "source": "C:\\Users\\saisa\\.gradle\\caches\\8.13\\transforms\\442678713beeb641644a4dcadae5708b\\transformed\\zxing-android-embedded-4.3.0\\res\\values-da\\values-da.xml",
+                    "from": {
+                        "startLines": "2,3,4,5",
+                        "startColumns": "4,4,4,4",
+                        "startOffsets": "55,114,161,307",
+                        "endColumns": "58,46,145,109",
+                        "endOffsets": "109,156,302,412"
+                    },
+                    "to": {
+                        "startLines": "10,11,12,13",
+                        "startColumns": "4,4,4,4",
+                        "startOffsets": "883,942,989,1135",
+                        "endColumns": "58,46,145,109",
+                        "endOffsets": "937,984,1130,1240"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\saisa\\.gradle\\caches\\8.13\\transforms\\24f3e8f68bdd9459bd52d3bf04905c3d\\transformed\\core-1.16.0\\res\\values-da\\values-da.xml",
+                    "from": {
+                        "startLines": "2,3,4,5,6,7,8,9",
+                        "startColumns": "4,4,4,4,4,4,4,4",
+                        "startOffsets": "55,151,253,350,448,555,664,782",
+                        "endColumns": "95,101,96,97,106,108,117,100",
+                        "endOffsets": "146,248,345,443,550,659,777,878"
+                    }
+                }
+            ]
+        }
+    ]
+}
