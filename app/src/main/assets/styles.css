@@ -170,10 +170,20 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shado
 .pair-selection-slots > div { display: grid; min-width: 0; gap: 3px; padding: 9px 10px; border: 1px solid #e0e8ef; border-radius: 11px; background: #fff; }
 .pair-selection-slots span { color: var(--muted); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .pair-selection-slots strong { overflow: hidden; color: var(--ink); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.pair-creation-fields { margin-top: 10px; }
+.pair-creation-fields[hidden] { display: none; }
+.form-toast-toggle {
+    display: flex; width: auto; min-width: 0; min-height: 28px; align-items: center;
+    margin: 0; padding: 5px 8px; border: 1px solid #d5e3ef; border-radius: 10px;
+    color: #365b79; background: #f2f7fb; box-shadow: none; font-size: 10px; font-weight: 700;
+}
+.form-toast-toggle.selected { border-color: var(--blue); color: #fff; background: var(--blue); }
+.form-toast-toggle:disabled { opacity: .48; cursor: default; }
+.form-toast-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 #pair-available-birds { display: grid; min-width: 0; gap: 10px; }
-.pair-type-group { min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.pair-type-group { min-width: 0; margin: 0 0 14px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .pair-type-summary,
-.pair-breed-summary { display: flex; min-width: 0; min-height: 34px; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; list-style: none; }
+.pair-breed-summary { display: flex; min-width: 0; min-height: 30px; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; list-style: none; }
 .pair-type-summary::-webkit-details-marker,
 .pair-breed-summary::-webkit-details-marker { display: none; }
 .pair-type-summary::after,
@@ -181,14 +191,14 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shado
 .pair-type-group[open] > .pair-type-summary::after,
 .pair-breed-group[open] > .pair-breed-summary::after { transform: rotate(225deg); }
 .pair-type-summary h3,
-.pair-breed-summary h4 { min-width: 0; margin: 0; overflow-wrap: anywhere; }
-.pair-type-summary h3 { font-size: 14px; }
+.pair-breed-summary h4 { min-width: 0; flex: 1; margin: 0; overflow-wrap: anywhere; }
+.pair-type-summary h3 { font-size: 15px; }
 .pair-breed-summary h4 { color: #41576b; font-size: 12px; }
 .pair-type-summary > span,
-.pair-breed-summary > span { flex: 0 0 auto; color: var(--muted); font-size: 10px; text-align: right; }
-.pair-breed-group { min-width: 0; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 11px; background: #f8fafc; }
-.pair-sex-pickers { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 8px; }
-.pair-sex-picker { min-width: 0; margin: 0; padding: 0; }
+.pair-breed-summary > span { flex: 0 0 auto; color: var(--muted); font-size: 9px; text-align: right; white-space: nowrap; }
+.pair-breed-group { min-width: 0; margin-top: 8px; padding: 8px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
+.pair-sex-pickers { display: grid; min-width: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.pair-sex-picker { min-width: 0; margin: 0; padding: 7px; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
 .pair-sex-picker .available-bird-grid { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); }
 .available-bird-picker { min-width: 0; margin: 12px 0; padding: 0; border: 0; }
 .pair-sex-pickers .available-bird-picker { margin: 0; }
@@ -235,11 +245,24 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shado
 .bird-breed-group[open] > .bird-breed-group-header::after,
 .loft-card[open] > .loft-card-summary::after { transform: rotate(225deg); }
 .bird-type-group-header h3 { margin: 0; font-size: 15px; }
+.bird-type-group-header > h3,
+.bird-breed-group-header > h4,
+.bird-sex-group-header > h5 { flex: 1; min-width: 0; }
+.bird-type-group-header > .bird-group-count,
+.bird-breed-group-header > .bird-group-count,
+.bird-sex-group-header > .bird-group-count { flex: 0 0 64px; text-align: right; }
 .bird-group-id { color: var(--muted); font-size: 10px; font-weight: 500; }
 .bird-breed-group { margin-top: 8px; padding: 8px 0 0; border-top: 1px solid var(--line); }
 .bird-breed-group-header { min-height: 30px; margin: 0; cursor: pointer; list-style: none; }
 .bird-breed-group-header h4 { margin: 0; color: #41576b; font-size: 12px; }
 .bird-group-count { flex: 0 0 auto; color: var(--muted); font-size: 10px; }
+.bird-sex-group { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.bird-sex-group-header { display: flex; min-height: 28px; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; list-style: none; }
+.bird-sex-group-header::-webkit-details-marker { display: none; }
+.bird-sex-group-header::after { width: 7px; height: 7px; flex: 0 0 auto; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); content: ""; transform: rotate(45deg); }
+.bird-sex-group[open] > .bird-sex-group-header::after { transform: rotate(225deg); }
+.bird-sex-group-header h5 { margin: 0; color: #526b80; font-size: 11px; }
+.bird-sex-group .bird-square-grid { margin-top: 6px; }
 .bird-square-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .bird-square-tile {
     display: flex; width: 100%; max-width: 180px; aspect-ratio: 1; min-width: 0; flex-direction: column;
@@ -317,10 +340,18 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shado
 .loft-card .card-top > div { min-width: 0; }
 .loft-card h3, .loft-card p { overflow-wrap: anywhere; }
 .pair-card-summary { display: flex; align-items: center; gap: 10px; }
+.bird-square-tile.pair-square-tile { max-width: 140px; min-height: 96px; padding: 6px; aspect-ratio: 1.25; }
+.pair-square-tile .pair-card-summary { min-width: 0; height: 100%; flex: 1; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 4px; }
+.pair-square-tile .pair-card-heading { width: 100%; }
+.pair-square-tile .pair-card-heading h3 { margin: 2px 0 4px; line-height: 1.2; white-space: normal; }
+.pair-square-tile .pair-bird-details-link { display: -webkit-box; width: 100%; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.pair-square-tile .pair-card-heading p { display: -webkit-box; overflow: hidden; margin: 2px 0; font-size: 8px; line-height: 1.25; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.pair-square-tile .pair-card-heading .pair-tile-meta { font-size: 8px; }
 .pair-expand-button {
     display: grid; width: 40px; min-width: 40px; min-height: 40px; flex: 0 0 auto; place-items: center;
     padding: 0; border: 0; border-radius: 10px; color: var(--muted); background: #edf2f6;
 }
+.pair-square-tile .pair-expand-button { width: 24px; min-width: 24px; min-height: 24px; align-self: flex-end; }
 .pair-expand-button span { width: 8px; height: 8px; margin-right: 3px; border-top: 2px solid currentColor; border-right: 2px solid currentColor; transform: rotate(45deg); }
 .pair-expand-button:hover { color: var(--blue); background: var(--blue-soft); }
 .pair-expand-button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
@@ -339,10 +370,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shado
 .pair-bird-detail-heading { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
 .pair-bird-detail-heading > span { flex: 0 0 auto; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; }
 .pair-bird-detail-heading h3 { min-width: 0; margin: 0; overflow-wrap: anywhere; font-size: 17px; }
-.pair-bird-detail-photo, .pair-bird-detail-placeholder {
-    display: flex; width: 100%; height: 250px; align-items: center; justify-content: center;
-    margin: 0 0 12px; border-radius: 11px; background: #e7eef4; object-fit: contain;
-}
+.pair-bird-detail-photo { display: block; width: 100%; height: 250px; margin: 0 0 12px; border-radius: 11px; object-fit: cover; }
+.pair-bird-detail-placeholder { display: flex; width: 100%; height: 250px; align-items: center; justify-content: center; margin: 0 0 12px; border-radius: 11px; background: #e7eef4; }
 .pair-bird-detail-photo { cursor: zoom-in; }
 .pair-bird-detail-photo:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .pair-bird-detail-placeholder { color: var(--muted); font-size: 13px; }
@@ -353,13 +382,18 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shado
 .card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .pair-card-actions { flex-wrap: nowrap; gap: 6px; margin-top: 10px; }
 .pair-card-actions button { min-width: 0; min-height: 32px; flex: 1; padding: 5px 6px; font-size: 10px; white-space: nowrap; }
+.pair-foster-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
+.pair-foster-toggle-row .hint { margin: 0; }
+.pair-foster-toggle-row .form-toast-toggle { min-width: 90px; justify-content: center; }
 .clutch-egg-summary { margin: 6px 0; font-size: 12px; line-height: 1.45; }
 .clutch-egg-entry + .clutch-egg-entry { margin-top: 5px; }
+.clutch-foster-origin { margin: 2px 0 0 8px; color: var(--muted); font-size: 11px; line-height: 1.4; }
 .clutch-chick-line { margin: 2px 0 0 16px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
 .pill { display: inline-flex; padding: 5px 9px; border-radius: 20px; background: #edf4fa; color: #365b79; font-size: 11px; font-weight: 700; }
+.fostered-status-pill[hidden] { display: none; }
 .egg-card { margin: 9px 0; padding: 11px; border: 1px solid var(--line); border-radius: 12px; background: #fbfdff; }
 .egg-card strong { display: block; margin-bottom: 4px; }
-.hatch-field[hidden] { display: none; }
+.hatch-field[hidden], .foster-pair-field[hidden] { display: none; }
 .empty { padding: 30px 18px; text-align: center; color: var(--muted); background: #fff; border: 1px dashed #cbd7e1; border-radius: 15px; }
 .bottom-nav {
     position: fixed; z-index: 4; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: repeat(5, 1fr);
@@ -383,11 +417,17 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shado
 .dialog-actions { display: flex; gap: 9px; margin-top: 18px; }
 .dialog-actions > button { flex: 1; }
 .photo-overlay { position: fixed; z-index: 11; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: #081c2bcc; }
-.photo-dialog { display: flex; width: min(92vw, 480px); height: min(82vh, 640px); height: min(82dvh, 640px); flex-direction: column; gap: 12px; overflow: hidden; padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--background); box-shadow: 0 12px 40px #0004; }
+.photo-dialog { display: flex; width: min(92vw, 480px); max-height: min(82vh, 640px); max-height: min(82dvh, 640px); flex-direction: column; gap: 12px; overflow: hidden; padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--background); box-shadow: 0 12px 40px #0004; }
 .photo-lightbox-header { display: flex; min-height: 42px; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 10px; }
-.photo-lightbox-header h2 { overflow: hidden; margin: 0; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
-.photo-lightbox { display: block; width: 100%; height: 100%; min-height: 0; flex: 1 1 auto; margin: 0 auto; border-radius: 12px; background: #e7eef4; object-fit: contain; }
+.photo-lightbox-caption { min-width: 0; flex: 1 1 auto; }
+.photo-lightbox-header h2 { margin: 0; font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
+.photo-lightbox-caption p { margin: 3px 0 0; color: var(--muted); font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; }
+.photo-lightbox { display: block; width: 100%; height: auto; max-height: calc(82vh - 84px); max-height: calc(82dvh - 84px); min-width: 0; min-height: 0; flex: 0 1 auto; margin: 0 auto; border-radius: 12px; object-fit: contain; }
 .photo-preview { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; background: #e7eef4; }
+.photo-preview[data-action="enlarge-bird-photo"],
+.photo-preview[data-action="enlarge-loft-photo"] { cursor: zoom-in; }
+.photo-preview[data-action="enlarge-bird-photo"]:focus-visible,
+.photo-preview[data-action="enlarge-loft-photo"]:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .record-chick { margin-top: 8px; }
 .hint { color: var(--muted); font-size: 12px; }
 .error-text { color: var(--danger); font-size: 13px; }
@@ -423,11 +463,11 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shado
 }
 @media (min-width: 520px) {
     .breed-filter-grid { grid-template-columns: minmax(150px, .8fr) minmax(0, 1.5fr); }
-    .pair-sex-pickers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 519px) {
     .pair-bird-detail-grid { grid-template-columns: minmax(0, 1fr); }
-    .pair-bird-detail-photo, .pair-bird-detail-placeholder { height: 220px; }
+    .pair-bird-detail-photo { height: 220px; }
+    .pair-bird-detail-placeholder { height: 220px; }
 }
 @media (max-width: 360px) {
     .bird-square-grid { gap: 6px; }

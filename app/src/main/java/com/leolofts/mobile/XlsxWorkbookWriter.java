@@ -71,14 +71,16 @@ final class XlsxWorkbookWriter {
     private static List<List<String>> pairs(JSONArray records) throws Exception {
         List<List<String>> rows = new ArrayList<>();
         rows.add(Arrays.asList("Internal Pair Key", "Male Bird Key", "Female Bird Key", "Breed",
-                "Paired At", "Unpaired At", "Bird Type", "Loft ID", "Unique Pair ID", "History"));
+                "Paired At", "Unpaired At", "Bird Type", "Loft ID", "Unique Pair ID", "History",
+                "Is Foster Pair"));
         for (int i = 0; records != null && i < records.length(); i++) {
             JSONObject item = records.getJSONObject(i);
             rows.add(Arrays.asList(
                     value(item, "id"), value(item, "male_id"), value(item, "female_id"),
                     value(item, "breed"), value(item, "paired_at"), value(item, "unpaired_at"),
                     value(item, "bird_type"), value(item, "loft_id"), value(item, "unique_id"),
-                    item.optJSONArray("history") == null ? "[]" : item.optJSONArray("history").toString()
+                    item.optJSONArray("history") == null ? "[]" : item.optJSONArray("history").toString(),
+                    item.optBoolean("is_foster", false) ? "true" : "false"
             ));
         }
         return rows;
@@ -87,7 +89,8 @@ final class XlsxWorkbookWriter {
     private static List<List<String>> clutches(JSONArray records) throws Exception {
         List<List<String>> rows = new ArrayList<>();
         rows.add(Arrays.asList("Clutch Key", "Pair Key", "Egg Key", "Laid Date", "Status",
-                "Hatched Date", "Chick Bird Key", "Egg Code", "Clutch Code"));
+                "Hatched Date", "Chick Bird Key", "Egg Code", "Clutch Code", "Comment",
+                "Foster Pair Key", "Foster Egg Key", "Fostered From Pair Key", "Fostered From Egg Key"));
         for (int i = 0; records != null && i < records.length(); i++) {
             JSONObject clutch = records.getJSONObject(i);
             JSONArray eggs = clutch.optJSONArray("eggs");
@@ -96,7 +99,9 @@ final class XlsxWorkbookWriter {
                 rows.add(Arrays.asList(
                         value(clutch, "id"), value(clutch, "pair_id"), value(egg, "id"),
                         value(egg, "laid_date"), value(egg, "status"), value(egg, "hatched_date"),
-                        value(egg, "chick_bird_id"), value(egg, "code"), value(clutch, "code")
+                        value(egg, "chick_bird_id"), value(egg, "code"), value(clutch, "code"),
+                        value(egg, "comment"), value(egg, "foster_pair_id"), value(egg, "foster_egg_id"),
+                        value(egg, "fostered_from_pair_id"), value(egg, "fostered_from_egg_id")
                 ));
             }
         }

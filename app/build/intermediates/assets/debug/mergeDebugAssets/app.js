@@ -2,9 +2,11 @@
 
 const STORAGE_KEY = "leo-lofts-mobile-data-v1";
 const SEED_VERSION_KEY = `${STORAGE_KEY}-seed-version`;
-const SEED_VERSION = "7";
+const SEED_VERSION = "9";
 const EMPTY_SAMPLE_RECORDS_VERSION = 6;
 const MAX_EGGS_PER_CLUTCH = 36;
+const FOSTERING_STATUS_LOCKED_MESSAGE = "Fostering status is locked. To correct this egg, update its original parent pair, clutch, or egg record.";
+const FOSTERED_EGG_STATUS_LOCKED_MESSAGE = "This Foster egg's status is controlled by its original parent pair. To correct it, update the original parent pair, clutch, or egg record.";
 const BIRD_NAME_FIRST_WORDS = [
     "Azure", "Amber", "Aqua", "Autumn", "Berry", "Bluebell", "Breezy", "Clover",
     "Cocoa", "Coral", "Daisy", "Dewdrop", "Ember", "Feather", "Fern", "Flora",
@@ -58,10 +60,10 @@ const DEFAULT_DATA = {
     lofts: [],
     loftTypes: [
         "Community Loft", "Breeding Loft", "Show Pen", "Single Bird Loft",
-        "Multi Bird Loft", "Flight Loft", "Nursery Loft", "Quarantine Loft"
+        "Multi Bird Loft", "Flight Loft", "Nursery Loft", "Quarantine Loft", "Foster Loft"
     ],
     loftStatuses: ["In Possession", "In Maintenance", "Ordered", "In Transit", "Lost in shipment"],
-    eggStatuses: ["Laid", "Hatched", "Dead in Egg", "Spoiled"]
+    eggStatuses: ["Laid", "Hatched", "Dead in Egg", "Spoiled", "Transferred to Foster", "Fostering"]
 };
 
 function copyDefaultData() {
@@ -504,10 +506,10 @@ function modal(title, body) {
     });
 }
 
-function showPhotoLightbox(title, source, alt) {
+function showPhotoLightbox(title, source, alt, details = "") {
     const root = document.getElementById("dialog-root");
     root.innerHTML = `<div class="photo-overlay"><section class="photo-dialog" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}">
-        <div class="photo-lightbox-header"><h2>${escapeHtml(title)}</h2><button class="icon-button" data-action="close" aria-label="Close photo">✕</button></div>
+        <div class="photo-lightbox-header"><div class="photo-lightbox-caption"><h2>${escapeHtml(title)}</h2>${details ? `<p>${escapeHtml(details)}</p>` : ""}</div><button class="icon-button" data-action="close" aria-label="Close photo">✕</button></div>
         <img class="photo-lightbox" src="${escapeHtml(source)}" alt="${escapeHtml(alt)}">
     </section></div>`;
     root.querySelector(".photo-overlay").addEventListener("click", event => {
@@ -526,9 +528,9 @@ function barcodeScanButton(inputId, label = "Scan barcode or QR code") {
     </button>`;
 }
 
-function loftIdField(label, name, value = "", required = false) {
+function loftIdField(label, name, value = "", required = false, trailing = "") {
     return `<div class="field loft-combobox">
-        <div class="field-heading-row"><label for="loft-id-input">${escapeHtml(label)}</label></div>
+        <div class="field-heading-row"><label for="loft-id-input">${escapeHtml(label)}</label>${trailing}</div>
         <div class="scan-input-wrap">
             <input id="loft-id-input" name="${escapeHtml(name)}_display" type="text" value="${escapeHtml(loftNameAndId(value))}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="loft-id-suggestions" autocomplete="off" ${required ? "required" : ""}>
             ${barcodeScanButton("loft-id-input", "Scan Loft ID barcode or QR code")}
@@ -626,8 +628,12 @@ function setupLoftIdSuggestions(input) {
     });
 }
 
-function selectField(label, name, values, selected, required = false) {
+function selectField(label, name, values, selected, required = false, trailing = "") {
     const options = values.map(value => `<option value="${escapeHtml(value)}" ${value === selected ? "selected" : ""}>${escapeHtml(value)}</option>`).join("");
+    if (trailing) {
+        return `<div class="field"><div class="field-heading-row"><label for="${escapeHtml(name)}">${escapeHtml(label)}</label>${trailing}</div>
+            <select id="${escapeHtml(name)}" name="${escapeHtml(name)}" ${required ? "required" : ""}><option value="">Select</option>${options}</select></div>`;
+    }
     return `<label class="field"><span>${escapeHtml(label)}</span><select name="${escapeHtml(name)}" ${required ? "required" : ""}><option value="">Select</option>${options}</select></label>`;
 }
 
@@ -637,6 +643,16 @@ function getBird(id) {
 
 function getPair(id) {
     return data.pairs.find(pair => pair.id === id);
+}
+
+function pairBirdType(pair) {
+    return String(pair?.bird_type || getBird(pair?.male_id)?.bird_type || "").trim();
+}
+
+function sameBirdType(firstPair, secondPair) {
+    const firstType = pairBirdType(firstPair);
+    const secondType = pairBirdType(secondPair);
+    return Boolean(firstType && secondType && firstType.toLocaleLowerCase() === secondType.toLocaleLowerCase());
 }
 
 function getLoft(id) {
@@ -810,7 +826,7 @@ function renderBirds() {
         return matchesSearchQuery(term, bird, loftId, loftNameAndId(loftId), ...relatedRecordsForBird(bird));
     });
     const renderBirdTile = bird => `<article class="bird-square-tile${bird.photo ? " has-photo" : " has-placeholder"}">
-        ${bird.photo ? `<img class="bird-square-photo" src="${escapeHtml(bird.photo)}" alt="${escapeHtml(bird.name)}" role="button" tabindex="0" data-action="enlarge-bird-photo" aria-label="View larger image of ${escapeHtml(bird.name)}">` : `<div class="bird-square-placeholder" role="img" aria-label="No image available"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="8.5" cy="9" r="1.5"></circle><path d="m21 15-5-5L5 20"></path></svg><span>No image</span></div>`}
+        ${bird.photo ? `<img class="bird-square-photo" src="${escapeHtml(bird.photo)}" alt="${escapeHtml(bird.name)}" role="button" tabindex="0" data-action="enlarge-bird-photo" data-bird-name="${escapeHtml(bird.name)}" data-bird-id="${escapeHtml(bird.unique_id || "")}" data-bird-sex="${escapeHtml(bird.sex || "")}" aria-label="View larger image of ${escapeHtml(bird.name)}">` : `<div class="bird-square-placeholder" role="img" aria-label="No image available"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="8.5" cy="9" r="1.5"></circle><path d="m21 15-5-5L5 20"></path></svg><span>No image</span></div>`}
         <h3>${escapeHtml(bird.name)}</h3>
         <p class="bird-square-description">${escapeHtml([bird.unique_id, bird.sex].filter(Boolean).join(" · "))}</p>
         ${bird.ringid || bird.color ? `<p class="bird-square-meta">${escapeHtml([bird.ringid, bird.color].filter(Boolean).join(", "))}</p>` : ""}
@@ -847,9 +863,25 @@ function renderBirds() {
                 <summary class="bird-type-group-header"><h3>${escapeHtml(typeGroup.name)} <span class="bird-group-id">${escapeHtml(data.birdTypeIds[typeGroup.name] || "")}</span></h3><span class="bird-group-count">${birdCount} ${birdCount === 1 ? "bird" : "birds"}</span></summary>
                 ${breedGroups.map(breedGroup => {
                     const breedCode = getBreed(breedGroup.name, typeGroup.name)?.id || "";
+                    const sexGroups = new Map();
+                    for (const bird of breedGroup.birds) {
+                        const sex = String(bird.sex || "").trim() || "Unspecified sex";
+                        const sexKey = sex.toLocaleLowerCase();
+                        if (!sexGroups.has(sexKey)) sexGroups.set(sexKey, { name: sex, birds: [] });
+                        sexGroups.get(sexKey).birds.push(bird);
+                    }
+                    const sortedSexGroups = [...sexGroups.values()].sort((first, second) => {
+                        const firstIndex = data.sexes.findIndex(sex => sex.toLocaleLowerCase() === first.name.toLocaleLowerCase());
+                        const secondIndex = data.sexes.findIndex(sex => sex.toLocaleLowerCase() === second.name.toLocaleLowerCase());
+                        return (firstIndex < 0 ? data.sexes.length : firstIndex) - (secondIndex < 0 ? data.sexes.length : secondIndex)
+                            || first.name.localeCompare(second.name);
+                    });
                     return `<details class="bird-breed-group" ${term ? "open" : ""}>
                     <summary class="bird-breed-group-header"><h4>${escapeHtml(breedGroup.name)} <span class="bird-group-id">${escapeHtml(breedCode)}</span></h4><span class="bird-group-count">${breedGroup.birds.length}</span></summary>
-                    <div class="bird-square-grid">${breedGroup.birds.map(renderBirdTile).join("")}</div>
+                    ${sortedSexGroups.map(sexGroup => `<details class="bird-sex-group" ${term ? "open" : ""}>
+                        <summary class="bird-sex-group-header"><h5>${escapeHtml(sexGroup.name)}</h5><span class="bird-group-count">${sexGroup.birds.length}</span></summary>
+                        <div class="bird-square-grid">${sexGroup.birds.map(renderBirdTile).join("")}</div>
+                    </details>`).join("")}
                 </details>`;
                 }).join("")}
             </details>`;
@@ -891,7 +923,12 @@ function renderLofts() {
             const groupKey = group.name.toLocaleLowerCase();
             return `<details class="bird-type-group loft-type-group" data-loft-type="${escapeHtml(groupKey)}" ${loftGroupOpenStates.get(groupKey) ? "open" : ""}>
             <summary class="bird-type-group-header"><h3>${escapeHtml(group.name)}</h3><span class="bird-group-count">${group.lofts.length} ${group.lofts.length === 1 ? "loft" : "lofts"}</span></summary>
-            <div class="loft-card-grid">${group.lofts.slice().sort((first, second) => first.name.localeCompare(second.name)).map(loft => {
+            <div class="loft-card-grid">${group.lofts.slice().sort((first, second) => {
+                const firstOccupied = loftBirds(first).length > 0;
+                const secondOccupied = loftBirds(second).length > 0;
+                return Number(firstOccupied) - Number(secondOccupied)
+                    || first.name.localeCompare(second.name);
+            }).map(loft => {
                 const birdsInLoft = loftBirds(loft);
                 const occupied = birdsInLoft.length > 0;
                 const idAndStatus = [loft.loft_id, loft.loft_status || "Not set"].filter(Boolean).join(", ");
@@ -983,7 +1020,7 @@ function renderPairBirdCard(bird, role, pair) {
     return `<article class="pair-bird-detail-card">
         <div class="pair-bird-detail-heading"><span>${role}</span><h3>${escapeHtml(bird?.name || "Unknown bird")}</h3></div>
         ${bird?.photo
-            ? `<img class="pair-bird-detail-photo" src="${escapeHtml(bird.photo)}" alt="${escapeHtml(bird.name)}" role="button" tabindex="0" data-action="enlarge-bird-photo" aria-label="View larger image of ${escapeHtml(bird.name)}">`
+            ? `<img class="pair-bird-detail-photo" src="${escapeHtml(bird.photo)}" alt="${escapeHtml(bird.name)}" role="button" tabindex="0" data-action="enlarge-bird-photo" data-bird-name="${escapeHtml(bird.name)}" data-bird-id="${escapeHtml(bird.unique_id || "")}" data-bird-sex="${escapeHtml(bird.sex || "")}" aria-label="View larger image of ${escapeHtml(bird.name)}">`
             : `<div class="pair-bird-detail-placeholder">No photo available</div>`}
         <dl class="pair-bird-detail-list">${details.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl>
     </article>`;
@@ -997,7 +1034,10 @@ function renderPairBirdDetails(pairId) {
     }
     const male = getBird(pair.male_id);
     const female = getBird(pair.female_id);
-    const subtitle = [pair.unique_id, pair.bird_type, pair.breed, pair.loft_id && loftNameAndId(pair.loft_id)]
+    const fosterLoftLabel = pair.loft_id
+        ? `${loftNameAndId(pair.loft_id)}${pair.is_foster ? " · Foster pair" : ""}`
+        : pair.is_foster ? "Foster pair" : "";
+    const subtitle = [pair.unique_id, pair.bird_type, pair.breed, fosterLoftLabel]
         .filter(Boolean).join(" · ");
     return `<div class="page-heading"><h2>Pair details</h2><button class="button-secondary" type="button" data-action="close-pair-bird-details">Back</button></div>
         ${subtitle ? `<p class="subheading">${escapeHtml(subtitle)}</p>` : ""}
@@ -1016,7 +1056,10 @@ function renderBreedingPairDetails(pairId) {
     const male = getBird(pair.male_id);
     const female = getBird(pair.female_id);
     const birdIds = `${escapeHtml(male?.unique_id || "Unknown cock")} ♡ ${escapeHtml(female?.unique_id || "Unknown hen")}`;
-    const subtitle = [pair.unique_id, pair.bird_type, pair.breed, pair.loft_id && loftNameAndId(pair.loft_id)]
+    const fosterLoftLabel = pair.loft_id
+        ? `${loftNameAndId(pair.loft_id)}${pair.is_foster ? " · Foster pair" : ""}`
+        : pair.is_foster ? "Foster pair" : "";
+    const subtitle = [pair.unique_id, pair.bird_type, pair.breed, fosterLoftLabel]
         .filter(Boolean).join(" · ");
     return `<div class="page-heading"><h2>Breeding pair details</h2><button class="button-secondary" type="button" data-action="close-breeding-pair-details">Back to pairs</button></div>
         ${subtitle ? `<p class="subheading">${escapeHtml(subtitle)}</p>` : ""}
@@ -1048,7 +1091,7 @@ function renderInhabitedBirdsPage(loftId) {
     return birds.length
         ? `<div class="page-heading"><h2>Birds in ${escapeHtml(loft.name)}</h2><button class="button-secondary" type="button" data-action="close-inhabited-birds">Back to Lofts</button></div>
             <div class="bird-square-grid inhabited-bird-grid">${birds.map(bird => `<article class="bird-square-tile${bird.photo ? " has-photo" : " has-placeholder"}">
-                ${bird.photo ? `<img class="bird-square-photo" src="${escapeHtml(bird.photo)}" alt="${escapeHtml(bird.name)}" role="button" tabindex="0" data-action="enlarge-bird-photo" aria-label="View larger image of ${escapeHtml(bird.name)}">` : `<div class="bird-square-placeholder" role="img" aria-label="No image available"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="8.5" cy="9" r="1.5"></circle><path d="m21 15-5-5L5 20"></path></svg><span>No image</span></div>`}
+                ${bird.photo ? `<img class="bird-square-photo" src="${escapeHtml(bird.photo)}" alt="${escapeHtml(bird.name)}" role="button" tabindex="0" data-action="enlarge-bird-photo" data-bird-name="${escapeHtml(bird.name)}" data-bird-id="${escapeHtml(bird.unique_id || "")}" data-bird-sex="${escapeHtml(bird.sex || "")}" aria-label="View larger image of ${escapeHtml(bird.name)}">` : `<div class="bird-square-placeholder" role="img" aria-label="No image available"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="8.5" cy="9" r="1.5"></circle><path d="m21 15-5-5L5 20"></path></svg><span>No image</span></div>`}
                 <h3><button type="button" class="pair-bird-details-link" data-action="view-inhabited-bird" data-id="${escapeHtml(bird.id)}">${escapeHtml(bird.name)}</button></h3>
                 <p class="bird-square-description">${escapeHtml([bird.unique_id, bird.sex].filter(Boolean).join(" · "))}</p>
                 ${bird.ringid || bird.color ? `<p class="bird-square-meta">${escapeHtml([bird.ringid, bird.color].filter(Boolean).join(", "))}</p>` : ""}
@@ -1074,15 +1117,16 @@ function renderInhabitedBirdDetails(birdId, loftId) {
 function openLoftForm(loft = null) {
     const item = loft || {};
     const loftId = item.loft_id || generateLoftId();
+    let multiBirdsAllowed = Boolean(item.multi_birds_allowed);
+    const multiBirdToggleMarkup = `<button id="loft-multi-birds-toggle" class="form-toast-toggle${multiBirdsAllowed ? " selected" : ""}" type="button" aria-pressed="${multiBirdsAllowed}">Multi Bird</button>`;
     const formMarkup = `<form id="loft-form">
         <div class="card-top">
             <label class="field" style="flex:1"><span>Photo (optional)</span><input name="photo_file" type="file" accept="image/*"></label>
-            <img id="loft-photo-preview" class="photo-preview" alt="Selected loft photo preview" ${item.photo ? `src="${escapeHtml(item.photo)}"` : "hidden"}>
+            <img id="loft-photo-preview" class="photo-preview" alt="Loft photo preview" role="button" tabindex="0" data-action="enlarge-loft-photo" data-loft-name="${escapeHtml(item.name || "")}" aria-label="View larger Loft photo${item.name ? ` of ${escapeHtml(item.name)}` : ""}" ${item.photo ? `src="${escapeHtml(item.photo)}"` : "hidden"}>
         </div>
         ${field("Name", "name", item.name || "", "text", true)}
         ${field("Loft ID", "loft_id", loftId, "text", true, "readonly")}
-        ${selectField("Loft type", "loft_type", data.loftTypes, item.loft_type || "", true)}
-        <label class="checkbox-field"><input name="multi_birds_allowed" type="checkbox" ${item.multi_birds_allowed ? "checked" : ""}><span>Multi Birds allowed</span></label>
+        ${selectField("Loft type", "loft_type", data.loftTypes, item.loft_type || "", true, multiBirdToggleMarkup)}
         ${field("Loft material", "material", item.material || "")}
         ${field("Location", "location", item.location || "")}
         ${field("Possession date", "possession_date", item.possession_date || (loft ? "" : today()), "date")}
@@ -1094,6 +1138,12 @@ function openLoftForm(loft = null) {
     loftFormPageActive = true;
     document.getElementById("app-main").innerHTML = `<div class="page-heading"><h2>${loft ? "Edit loft" : "Add loft"}</h2><button class="button-secondary" type="button" data-action="close-loft-page">Back</button></div><div class="record-form-page">${formMarkup}</div>`;
     const form = document.getElementById("loft-form");
+    const multiBirdsToggle = form.querySelector("#loft-multi-birds-toggle");
+    multiBirdsToggle.addEventListener("click", () => {
+        multiBirdsAllowed = !multiBirdsAllowed;
+        multiBirdsToggle.setAttribute("aria-pressed", String(multiBirdsAllowed));
+        multiBirdsToggle.classList.toggle("selected", multiBirdsAllowed);
+    });
     const photoPreview = form.querySelector("#loft-photo-preview");
     form.dataset.photo = item.photo || "";
     form.querySelector('[name="photo_file"]').addEventListener("change", async event => {
@@ -1133,7 +1183,7 @@ function openLoftForm(loft = null) {
             name,
             loft_id: normalizedLoftId,
             loft_type: loftType,
-            multi_birds_allowed: form.elements.namedItem("multi_birds_allowed").checked,
+            multi_birds_allowed: multiBirdsAllowed,
             material: String(values.get("material") || "").trim(),
             location: String(values.get("location") || "").trim(),
             possession_date: String(values.get("possession_date") || ""),
@@ -1162,6 +1212,14 @@ function isHatchedEggStatus(status) {
     return normalizeEggStatus(status) === "hatched";
 }
 
+function isTransferredToFosterStatus(status) {
+    return normalizeEggStatus(status) === "transferred to foster";
+}
+
+function isFosteringEggStatus(status) {
+    return normalizeEggStatus(status) === "fostering";
+}
+
 function eggStatusLabel(status) {
     return eggStatusCatalogValue(status) || String(status || "").replace(/_/g, " ");
 }
@@ -1173,17 +1231,28 @@ function renderBreedingPairContent(pair) {
         const hatched = clutch.eggs.filter(egg => isHatchedEggStatus(egg.status)).length;
         const eggSummary = clutch.eggs.map((egg, index) => {
             const chick = egg.chick_bird_id ? getBird(egg.chick_bird_id) : null;
+            const fosterTarget = egg.foster_pair_id ? getPair(egg.foster_pair_id) : null;
+            const fosteredStatusPrefix = egg.fostered_from_pair_id && !isFosteringEggStatus(egg.status)
+                ? "Fostering · "
+                : "";
+            const statusDescription = isHatchedEggStatus(egg.status)
+                ? `${fosteredStatusPrefix}Hatched${egg.hatched_date ? ` ${egg.hatched_date}` : ""}`
+                : isTransferredToFosterStatus(egg.status)
+                    ? `Transferred to Foster${fosterTarget ? ` · ${fosterTarget.unique_id || fosterTarget.id}` : ""}`
+                    : `${fosteredStatusPrefix}${eggStatusLabel(egg.status)}`;
             const details = [
                 egg.laid_date && `Laid ${egg.laid_date}`,
-                egg.status && normalizeEggStatus(egg.status) !== "laid" && (isHatchedEggStatus(egg.status)
-                    ? `Hatched${egg.hatched_date ? ` ${egg.hatched_date}` : ""}`
-                    : eggStatusLabel(egg.status))
+                egg.status && normalizeEggStatus(egg.status) !== "laid" && statusDescription
             ].filter(Boolean);
             const chickValues = chick ? [chick.unique_id, chick.sex].filter(Boolean) : [];
             const chickLine = chick
                 ? `<div class="clutch-chick-line"><button type="button" class="chick-name-link" data-action="view-chick" data-id="${escapeHtml(chick.id)}">${escapeHtml(chick.name || "Unnamed chick")}</button>${chickValues.length ? ` · ${escapeHtml(chickValues.join(" · "))}` : ""}</div>`
                 : "";
-            return `<div class="clutch-egg-entry"><div class="clutch-egg-line">${escapeHtml(egg.code || `Egg ${index + 1}`)}${details.length ? ` · ${escapeHtml(details.join(" · "))}` : ""}</div>${chickLine}</div>`;
+            const originPair = egg.fostered_from_pair_id ? getPair(egg.fostered_from_pair_id) : null;
+            const fosteringOrigin = egg.fostered_from_pair_id
+                ? `<div class="clutch-foster-origin">Fostering on behalf of Pair ${escapeHtml(originPair?.unique_id || originPair?.id || egg.fostered_from_pair_id)}</div>`
+                : "";
+            return `<div class="clutch-egg-entry"><div class="clutch-egg-line">${escapeHtml(egg.code || `Egg ${index + 1}`)}${details.length ? ` · ${escapeHtml(details.join(" · "))}` : ""}</div>${fosteringOrigin}${chickLine}</div>`;
         }).join("");
         return `<div class="egg-card"><div class="card-top"><strong>${escapeHtml(clutch.code || "Clutch")} · ${eggCount} ${eggCount === 1 ? "egg" : "eggs"}</strong><span class="pill">${hatched} hatched</span></div>
             <div class="clutch-egg-summary">${eggSummary}</div>
@@ -1194,7 +1263,8 @@ function renderBreedingPairContent(pair) {
         <button class="button-secondary" data-action="add-clutch" data-pair="${escapeHtml(pair.id)}">＋ Add clutch</button>
         <button class="button-secondary" data-action="edit-pair-loft" data-id="${escapeHtml(pair.id)}">Change Loft</button>
         <button class="button-secondary" data-action="unpair" data-id="${escapeHtml(pair.id)}">Unpair</button>
-    </div><p class="pair-history-line">Current pairing: ${escapeHtml(pair.paired_at || "Unknown date")}${pair.unpaired_at ? ` - ${escapeHtml(pair.unpaired_at)}` : " · Active"}</p>
+    </div><div class="pair-foster-toggle-row"><span class="hint">${pair.is_foster ? "Can receive Foster transfers" : "Not a Foster pair"}</span><button type="button" class="form-toast-toggle${pair.is_foster ? " selected" : ""}" data-action="toggle-foster-pair" data-id="${escapeHtml(pair.id)}" aria-pressed="${Boolean(pair.is_foster)}">Foster pair</button></div>
+    <p class="pair-history-line">Current pairing: ${escapeHtml(pair.paired_at || "Unknown date")}${pair.unpaired_at ? ` - ${pair.unpaired_at}` : " · Active"}</p>
     ${pair.history.length ? `<details class="pair-previous-history"><summary>Previous pairings <span>${pair.history.length}</span></summary>${pair.history.map(cycle => `<p class="pair-history-line">Previous pairing: ${escapeHtml(cycle.paired_at || "Unknown date")} - ${escapeHtml(cycle.unpaired_at || "Unknown end date")}</p>`).join("")}</details>` : ""}
     ${clutchLines}</div>`;
 }
@@ -1218,7 +1288,15 @@ function renderPairs() {
         .filter(group => !pairBirdTypeFilter || group.birdType.toLocaleLowerCase() === pairBirdTypeFilter.toLocaleLowerCase());
     const breedQuery = pairBreedSearch.trim().toLocaleLowerCase();
     const pairQuery = pairSearch.trim().toLocaleLowerCase();
+    const seenBirdPairs = new Set();
     const pairs = activePairs().filter(pair => {
+        const key = pair.male_id && pair.female_id
+            ? JSON.stringify([pair.male_id, pair.female_id].sort())
+            : pair.id;
+        if (seenBirdPairs.has(key)) return false;
+        seenBirdPairs.add(key);
+        return true;
+    }).filter(pair => {
         const male = getBird(pair.male_id);
         const female = getBird(pair.female_id);
         const birdType = pair.bird_type || male?.bird_type || "";
@@ -1256,12 +1334,16 @@ function renderPairs() {
     pairs.forEach(pair => {
         const male = getBird(pair.male_id);
         const female = getBird(pair.female_id);
-        const birdIds = `${escapeHtml(male?.unique_id || "Unknown cock")} ♡ ${escapeHtml(female?.unique_id || "Unknown hen")}`;
-        const subtitle = [pair.unique_id, pair.loft_id && loftNameAndId(pair.loft_id)].filter(Boolean).join(" · ");
-        pairCards.set(pair.id, `<article class="card pair-card">
+        const maleBirdId = escapeHtml(male?.unique_id || "Unknown cock");
+        const femaleBirdId = escapeHtml(female?.unique_id || "Unknown hen");
+        const birdIds = `${maleBirdId} ♡ ${femaleBirdId}`;
+        const loftId = pair.loft_id || (male && effectiveBirdLoftId(male)) || (female && effectiveBirdLoftId(female)) || "";
+        const loft = loftId ? loftNameAndId(loftId) : "Not assigned";
+        pairCards.set(pair.id, `<article class="bird-square-tile pair-square-tile">
             <div class="pair-card-summary">
-                <div class="pair-card-heading"><h3><button type="button" class="pair-bird-details-link" data-action="view-pair-birds" data-id="${escapeHtml(pair.id)}">${birdIds}</button></h3>
-                <p>${escapeHtml(subtitle)}</p></div>
+                <div class="pair-card-heading"><h3><button type="button" class="pair-bird-details-link" data-action="view-pair-birds" data-id="${escapeHtml(pair.id)}" aria-label="View bird details for pair ${birdIds}">${birdIds}</button></h3>
+                <p class="pair-tile-meta">${escapeHtml(pair.unique_id || "Not assigned")}</p>
+                <p class="pair-tile-meta">${escapeHtml(loft)}${pair.is_foster ? " · Foster pair" : ""}</p></div>
                 <button type="button" class="pair-expand-button" data-action="open-breeding-pair" data-id="${escapeHtml(pair.id)}" aria-label="Open breeding pair ${birdIds}"><span aria-hidden="true"></span></button>
             </div>
         </article>`);
@@ -1277,7 +1359,7 @@ function renderPairs() {
                     const containsExpandedPair = breedGroup.pairs.some(pair => pair.id === pairToExpandAfterClutchSave || pair.id === pairToExpandAfterDetails);
                     return `<details class="pair-breed-group" ${hasPairFilter || containsExpandedPair ? "open" : ""}>
                         <summary class="pair-breed-summary"><h4>${escapeHtml(breedGroup.name)}</h4><span>${breedGroup.pairs.length} ${breedGroup.pairs.length === 1 ? "pair" : "pairs"}</span></summary>
-                        ${breedGroup.pairs.map(pair => pairCards.get(pair.id)).join("")}
+                        <div class="bird-square-grid pair-square-grid">${breedGroup.pairs.map(pair => pairCards.get(pair.id)).join("")}</div>
                     </details>`;
                 }).join("");
             return `<details class="pair-type-group" ${hasPairFilter || typeContainsExpandedPair ? "open" : ""}>
@@ -1524,7 +1606,7 @@ function openBirdForm(bird = null, defaults = {}, afterSave = null) {
     }).join("");
     const formMarkup = `<form id="bird-form">
         <div class="card-top"><label class="field" style="flex:1"><span>Photo (optional)</span><input name="photo_file" type="file" accept="image/*"></label>
-            <img id="bird-photo-preview" class="photo-preview" alt="Selected bird photo preview" ${item.photo ? `src="${escapeHtml(item.photo)}"` : "hidden"}></div>
+            <img id="bird-photo-preview" class="photo-preview" alt="Selected bird photo preview" role="button" tabindex="0" data-action="enlarge-bird-photo" data-bird-name="${escapeHtml(item.name || "")}" data-bird-id="${escapeHtml(item.unique_id || "")}" data-bird-sex="${escapeHtml(item.sex || "")}" aria-label="View larger image of ${escapeHtml(item.name || "selected bird")}" ${item.photo ? `src="${escapeHtml(item.photo)}"` : "hidden"}></div>
         <div class="field">
             <div class="field-heading-row"><label for="bird-name">Name</label>${bird ? "" : `<button type="button" class="button-secondary generate-name-button" id="generate-bird-name">Generate name</button>`}</div>
             <input id="bird-name" name="name" type="text" value="${escapeHtml(item.name || "")}" ${item.name ? "readonly" : ""} required>
@@ -1839,7 +1921,9 @@ function openPairForm() {
             </div>
         </details>
         <div id="pair-available-birds"></div>
-        <div id="pair-loft-field" hidden>${loftIdField("Loft / cage ID", "loft_id", "", true)}</div>
+        <div id="pair-loft-field" class="pair-creation-fields" hidden>
+            ${loftIdField("Loft / cage ID", "loft_id", "", true, '<button id="pair-foster-toggle" class="form-toast-toggle" type="button" aria-pressed="false">Foster pair</button>')}
+        </div>
         <div class="dialog-actions"><button type="button" class="button-secondary" data-action="close-pair-page">Cancel</button><button class="button" type="submit">Create pair</button></div>
     </form>`;
     const form = document.getElementById("pair-form");
@@ -1847,12 +1931,22 @@ function openPairForm() {
     const pairLoftField = document.getElementById("pair-loft-field");
     const pairLoftInput = form.querySelector("#loft-id-input");
     const pairLoftValue = form.elements.namedItem("loft_id");
+    const pairFosterToggle = form.querySelector("#pair-foster-toggle");
+    let isFosterPair = false;
     const updatePairLoftField = () => {
         const hasSelectedPair = Boolean(selectedMaleId && selectedFemaleId);
         pairLoftField.hidden = !hasSelectedPair;
         pairLoftInput.disabled = !hasSelectedPair;
         pairLoftValue.disabled = !hasSelectedPair;
+        pairFosterToggle.disabled = !hasSelectedPair;
+        if (!hasSelectedPair) isFosterPair = false;
+        pairFosterToggle.setAttribute("aria-pressed", String(isFosterPair));
+        pairFosterToggle.classList.toggle("selected", isFosterPair);
     };
+    pairFosterToggle.addEventListener("click", () => {
+        isFosterPair = !isFosterPair;
+        updatePairLoftField();
+    });
     const typeSelect = document.getElementById("pair-create-bird-type");
     const breedInput = document.getElementById("pair-create-breed-search");
     const birdSearchInput = document.getElementById("pair-create-bird-search");
@@ -1923,15 +2017,16 @@ function openPairForm() {
                     .sort((first, second) => first.name.localeCompare(second.name));
                 const typeCocks = breedGroups.reduce((count, breed) => count + breed.cocks.length, 0);
                 const typeHens = breedGroups.reduce((count, breed) => count + breed.hens.length, 0);
+                const sexCountLabel = (count, singular) => `${count} ${singular}${count === 1 ? "" : "s"}`;
                 return `<details class="pair-type-group" ${birdSearch.trim() ? "open" : ""}>
                     <summary class="pair-type-summary">
                         <h3>${escapeHtml(typeGroup.name)}</h3>
-                        <span>${typeCocks} cocks · ${typeHens} hens</span>
+                        <span>${sexCountLabel(typeCocks, "cock")} · ${sexCountLabel(typeHens, "hen")}</span>
                     </summary>
                     ${breedGroups.map(breed => `<details class="pair-breed-group" ${birdSearch.trim() ? "open" : ""}>
                         <summary class="pair-breed-summary">
                             <h4>${escapeHtml(breed.name)}</h4>
-                            <span>${breed.cocks.length} cocks · ${breed.hens.length} hens</span>
+                            <span>${sexCountLabel(breed.cocks.length, "cock")} · ${sexCountLabel(breed.hens.length, "hen")}</span>
                         </summary>
                         <div class="pair-sex-pickers">
                             ${renderBirdSquares(breed.cocks, "male_id", "Cocks", selectedMaleId)}
@@ -2146,13 +2241,15 @@ function openPairForm() {
             existingPair.breed = male.breed;
             existingPair.bird_type = male.bird_type;
             existingPair.loft_id = loftId;
+            existingPair.is_foster = isFosterPair;
             existingPair.paired_at = today();
             existingPair.unpaired_at = "";
         } else {
             data.pairs.push({
                 id: uid(), male_id: male.id, female_id: female.id, breed: male.breed,
                 bird_type: male.bird_type, loft_id: loftId,
-                paired_at: today(), unpaired_at: "", history: []
+                paired_at: today(), unpaired_at: "", history: [],
+                is_foster: isFosterPair
             });
         }
         closePairCreationPage();
@@ -2173,7 +2270,7 @@ function openClutchEditor(pairId, clutchId = "") {
     const pair = getPair(pairId);
     if (!pair) return;
     const clutch = data.clutches.find(item => item.id === clutchId);
-    const initialEggs = clutch ? clutch.eggs.map(egg => ({ ...egg })) : [{ temp: true, laid_date: today(), status: eggStatusCatalogValue("Laid"), hatched_date: "" }];
+    const initialEggs = clutch ? clutch.eggs.map(egg => ({ ...egg })) : [{ temp: true, laid_date: today(), status: eggStatusCatalogValue("Laid"), hatched_date: "", comment: "", foster_pair_id: "" }];
     renderClutchEditor(pair, clutch, initialEggs);
 }
 
@@ -2189,17 +2286,7 @@ function renderClutchEditor(pair, clutch, eggs) {
     rows.forEach((row, index) => {
         row.dataset.savedSnapshot = snapshotEgg(eggs[index]);
         row.addEventListener("input", () => updateEggActions(row));
-        row.addEventListener("change", event => {
-            if (event.target.matches('[data-field="status"]')) {
-                const hatchDate = row.querySelector('[data-field="hatched"]');
-                if (isHatchedEggStatus(event.target.value)) {
-                    if (!hatchDate.value) hatchDate.value = today();
-                } else {
-                    hatchDate.value = "";
-                }
-            }
-            updateEggActions(row);
-        });
+        row.addEventListener("change", event => handleEggEditorChange(row, event));
         updateEggActions(row);
     });
 }
@@ -2208,8 +2295,43 @@ function snapshotEgg(egg) {
     return JSON.stringify([
         egg.laid_date || "",
         eggStatusCatalogValue(egg.status),
-        isHatchedEggStatus(egg.status) ? egg.hatched_date || "" : ""
+        isHatchedEggStatus(egg.status) ? egg.hatched_date || "" : "",
+        egg.comment || "",
+        isTransferredToFosterStatus(egg.status) ? egg.foster_pair_id || "" : ""
     ]);
+}
+
+function handleEggEditorChange(row, event) {
+    if (event.target.matches('[data-field="status"]')) {
+        const lockedStatus = eggStatusCatalogValue(row.dataset.lockedStatus);
+        if (row.dataset.statusLocked === "true" && normalizeEggStatus(event.target.value) !== normalizeEggStatus(lockedStatus)) {
+            event.target.value = lockedStatus;
+            toast(isFosteringEggStatus(lockedStatus) ? FOSTERING_STATUS_LOCKED_MESSAGE : FOSTERED_EGG_STATUS_LOCKED_MESSAGE);
+        } else {
+            const hatchDate = row.querySelector('[data-field="hatched"]');
+            if (isHatchedEggStatus(event.target.value)) {
+                if (!hatchDate.value) hatchDate.value = today();
+            } else {
+                hatchDate.value = "";
+            }
+        }
+    }
+    updateEggActions(row);
+}
+
+function fosterPairOptionsHtml(parentPairId, selectedPairId) {
+    const parentPair = getPair(parentPairId);
+    const fosterPairs = data.pairs
+        .filter(pair => pair.is_foster && pair.id !== parentPairId && sameBirdType(pair, parentPair))
+        .sort((first, second) => String(first.unique_id || "").localeCompare(String(second.unique_id || "")));
+    const selectedPair = getPair(selectedPairId);
+    const hasSelectedOption = fosterPairs.some(pair => pair.id === selectedPairId);
+    const unavailableSelected = selectedPairId && selectedPair && !hasSelectedOption
+        ? `<option value="${escapeHtml(selectedPair.id)}" selected>Pair ${escapeHtml(selectedPair.unique_id || selectedPair.id)} (not eligible as Foster)</option>`
+        : "";
+    return `<option value="">${fosterPairs.length ? "Select Foster pair" : "No Foster-marked pairs available"}</option>${unavailableSelected}${fosterPairs.map(pair =>
+        `<option value="${escapeHtml(pair.id)}" ${pair.id === selectedPairId ? "selected" : ""}>Pair ${escapeHtml(pair.unique_id || pair.id)}</option>`
+    ).join("")}`;
 }
 
 function eggEditorHtml(egg, index, pairId, clutchId) {
@@ -2217,31 +2339,64 @@ function eggEditorHtml(egg, index, pairId, clutchId) {
     const chick = hasChick ? getBird(egg.chick_bird_id) : null;
     const savedId = egg.id || "";
     const status = eggStatusCatalogValue(egg.status);
-    return `<section class="egg-editor card" data-egg-id="${escapeHtml(savedId)}" data-code="${escapeHtml(egg.code || "")}" data-chick="${escapeHtml(egg.chick_bird_id || "")}">
+    const hasFosterOrigin = Boolean(egg.fostered_from_pair_id && egg.fostered_from_egg_id);
+    const statusLocked = Boolean(savedId) && (isFosteringEggStatus(egg.status) || hasFosterOrigin);
+    const eggStatusOptions = data.eggStatuses.filter(option =>
+        !isFosteringEggStatus(option) || isFosteringEggStatus(status)
+    );
+    return `<section class="egg-editor card" data-egg-id="${escapeHtml(savedId)}" data-code="${escapeHtml(egg.code || "")}" data-chick="${escapeHtml(egg.chick_bird_id || "")}" data-status-locked="${statusLocked}" data-locked-status="${escapeHtml(status)}" data-fostered-from-pair-id="${escapeHtml(egg.fostered_from_pair_id || "")}">
         <div class="card-top"><h3>Egg ${index + 1} ${egg.code ? `· ${escapeHtml(egg.code)}` : ""}</h3><span class="pill">${egg.code ? "Saved" : "New"}</span></div>
         <label class="field"><span>Laid date</span><input data-field="laid" type="date" value="${escapeHtml(egg.laid_date || today())}" required></label>
         <label class="field"><span>Status</span><select data-field="status" required ${hasChick ? "disabled" : ""}>
             <option value="" ${status ? "" : "selected"} disabled>Select status</option>
-            ${data.eggStatuses.map(option => `<option value="${escapeHtml(option)}" ${status === option ? "selected" : ""}>${escapeHtml(option)}</option>`).join("")}
-        </select></label>
+            ${eggStatusOptions.map(option => `<option value="${escapeHtml(option)}" ${status === option ? "selected" : ""} ${isFosteringEggStatus(option) ? "disabled" : ""}>${escapeHtml(option)}</option>`).join("")}
+        </select><span class="pill fostered-status-pill" data-fostered-status hidden></span></label>
+        <label class="field foster-pair-field" ${isTransferredToFosterStatus(status) ? "" : "hidden"}><span>Foster pair</span><select data-field="foster-pair" ${isTransferredToFosterStatus(status) ? "required" : ""}>${fosterPairOptionsHtml(pairId, egg.foster_pair_id || "")}</select></label>
         <label class="field hatch-field" ${isHatchedEggStatus(status) ? "" : "hidden"}><span>Hatched date</span><input data-field="hatched" type="date" value="${escapeHtml(egg.hatched_date || "")}"></label>
+        <label class="field"><span>Comment</span><div class="egg-foster-details" hidden><span class="hint" data-foster-details-label></span><textarea class="foster-parent-details" data-foster-details aria-label="Foster pair details" rows="7" readonly></textarea></div><textarea data-field="comment" rows="2">${escapeHtml(egg.comment || "")}</textarea></label>
         ${hasChick
             ? `<div class="egg-card"><strong>${escapeHtml(chick?.name || "Saved chick")}</strong><p>${escapeHtml([chick?.dob && `DOB: ${chick.dob}`, chick?.sex, chick?.ringid && `Ring ${chick.ringid}`].filter(Boolean).join(" · "))}</p></div>`
-            : `<button class="button-secondary record-chick" data-action="record-chick" data-pair="${escapeHtml(pairId)}" data-clutch="${escapeHtml(clutchId)}" data-egg="${escapeHtml(savedId)}" hidden>Record chick</button>`}
+            : hasFosterOrigin
+                ? `<p class="hint">Record this chick on the original parent egg.</p>`
+                : `<button class="button-secondary record-chick" data-action="record-chick" data-pair="${escapeHtml(pairId)}" data-clutch="${escapeHtml(clutchId)}" data-egg="${escapeHtml(savedId)}" hidden>Record chick</button>`}
     </section>`;
 }
 
 function updateEggActions(row) {
     const status = row.querySelector('[data-field="status"]').value;
     const hatched = isHatchedEggStatus(status);
+    const transferred = isTransferredToFosterStatus(status);
     const hatchField = row.querySelector(".hatch-field");
     hatchField.hidden = !hatched;
     const hatchDate = row.querySelector('[data-field="hatched"]');
     hatchDate.required = hatched;
+    const fosterPairField = row.querySelector(".foster-pair-field");
+    const fosterPairSelect = row.querySelector('[data-field="foster-pair"]');
+    fosterPairField.hidden = !transferred;
+    fosterPairSelect.required = transferred;
+    const fosterDetailsBox = row.querySelector(".egg-foster-details");
+    const fosterDetailsLabel = row.querySelector("[data-foster-details-label]");
+    const fosterDetailsInput = row.querySelector("[data-foster-details]");
+    const sourcePairDetails = row.dataset.fosteredFromPairId
+        ? fosterParentPairDetails(getPair(row.dataset.fosteredFromPairId))
+        : "";
+    const targetPairDetails = transferred
+        ? fosterParentPairDetails(getPair(fosterPairSelect.value))
+        : "";
+    const fosterDetails = sourcePairDetails || targetPairDetails;
+    fosterDetailsBox.hidden = !fosterDetails;
+    fosterDetailsLabel.textContent = sourcePairDetails ? "Original parent pair details" : "Foster parent details";
+    fosterDetailsInput.value = fosterDetails;
+    fosterDetailsInput.setAttribute("aria-label", fosterDetailsLabel.textContent);
+    const fosteredStatus = row.querySelector("[data-fostered-status]");
+    fosteredStatus.hidden = !row.dataset.fosteredFromPairId || isFosteringEggStatus(status);
+    fosteredStatus.textContent = fosteredStatus.hidden ? "" : `Fostering · ${eggStatusLabel(status)}`;
     const currentSnapshot = JSON.stringify([
         row.querySelector('[data-field="laid"]').value,
         eggStatusCatalogValue(status),
-        hatched ? hatchDate.value : ""
+        hatched ? hatchDate.value : "",
+        row.querySelector('[data-field="comment"]').value,
+        transferred ? fosterPairSelect.value : ""
     ]);
     const dirty = currentSnapshot !== row.dataset.savedSnapshot;
     const statusPill = row.querySelector(".card-top .pill");
@@ -2257,24 +2412,153 @@ function appendEgg(pairId, clutchId) {
         toast("A clutch cannot have more than 36 eggs.");
         return;
     }
-    const egg = { temp: true, laid_date: today(), status: eggStatusCatalogValue("Laid"), hatched_date: "" };
+    const egg = { temp: true, laid_date: today(), status: eggStatusCatalogValue("Laid"), hatched_date: "", comment: "", foster_pair_id: "" };
     const section = document.createElement("div");
     section.innerHTML = eggEditorHtml(egg, rows.length, pairId, clutchId);
     const row = section.firstElementChild;
     row.dataset.savedSnapshot = snapshotEgg(egg);
     row.addEventListener("input", () => updateEggActions(row));
-    row.addEventListener("change", event => {
-        if (event.target.matches('[data-field="status"]')) {
-            const hatchDate = row.querySelector('[data-field="hatched"]');
-            if (isHatchedEggStatus(event.target.value)) {
-                if (!hatchDate.value) hatchDate.value = today();
-            } else {
-                hatchDate.value = "";
-            }
-        }
-        updateEggActions(row);
-    });
+    row.addEventListener("change", event => handleEggEditorChange(row, event));
     container.append(row);
+}
+
+function findEggLocation(eggId) {
+    for (const clutch of data.clutches) {
+        const index = clutch.eggs.findIndex(egg => egg.id === eggId);
+        if (index >= 0) return { clutch, egg: clutch.eggs[index], index };
+    }
+    return null;
+}
+
+function findFosterEggForSource(pairId, sourceEgg) {
+    const linked = sourceEgg.foster_egg_id ? findEggLocation(sourceEgg.foster_egg_id) : null;
+    if (linked
+        && (!linked.egg.fostered_from_pair_id || linked.egg.fostered_from_pair_id === pairId)
+        && (!linked.egg.fostered_from_egg_id || linked.egg.fostered_from_egg_id === sourceEgg.id)) {
+        return linked;
+    }
+    for (const clutch of data.clutches) {
+        const index = clutch.eggs.findIndex(egg =>
+            egg.fostered_from_pair_id === pairId && egg.fostered_from_egg_id === sourceEgg.id
+        );
+        if (index >= 0) return { clutch, egg: clutch.eggs[index], index };
+    }
+    return null;
+}
+
+function removeFosterEggForSource(pairId, sourceEgg) {
+    const linked = findFosterEggForSource(pairId, sourceEgg);
+    if (!linked) return;
+    linked.clutch.eggs.splice(linked.index, 1);
+    if (!linked.clutch.eggs.length) {
+        data.clutches = data.clutches.filter(clutch => clutch.id !== linked.clutch.id);
+    }
+}
+
+function addFosterEgg(targetPairId, sourcePair, sourceEgg) {
+    let targetClutch = [...data.clutches].reverse().find(clutch =>
+        clutch.pair_id === targetPairId && clutch.eggs.length < MAX_EGGS_PER_CLUTCH
+    );
+    if (!targetClutch) {
+        const usedClutchCodes = new Set(data.clutches.map(clutch => clutch.code));
+        targetClutch = { id: uid(), pair_id: targetPairId, code: generateCode(3, usedClutchCodes), eggs: [] };
+        data.clutches.push(targetClutch);
+    }
+    const usedSuffixes = new Set(targetClutch.eggs.map(egg => egg.code.slice(3)));
+    const suffix = [..."0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"].find(value => !usedSuffixes.has(value));
+    if (!suffix) {
+        toast("No unique egg codes remain in the Foster pair's clutch.");
+        return null;
+    }
+    const fosterEgg = {
+        id: uid(),
+        code: `${targetClutch.code}${suffix}`,
+        laid_date: sourceEgg.laid_date,
+        status: eggStatusCatalogValue("Fostering"),
+        hatched_date: "",
+        chick_bird_id: "",
+        comment: "",
+        fostered_from_pair_id: sourcePair.id,
+        fostered_from_egg_id: sourceEgg.id
+    };
+    targetClutch.eggs.push(fosterEgg);
+    return fosterEgg;
+}
+
+function fosterParentPairDetails(pair) {
+    if (!pair) return "";
+    const birdDetails = (label, birdId) => {
+        const bird = getBird(birdId);
+        if (!bird) return `${label}: Unknown`;
+        const values = [
+            bird.name || "Unnamed",
+            bird.unique_id && `ID ${bird.unique_id}`,
+            bird.sex,
+            bird.ringid && `Ring ${bird.ringid}`,
+            bird.breed,
+            bird.bird_type,
+            bird.color && `Color ${bird.color}`,
+            bird.pattern && `Pattern ${bird.pattern}`,
+            (bird.loft_id || effectiveBirdLoftId(bird)) && `Loft ${bird.loft_id || effectiveBirdLoftId(bird)}`
+        ].filter(Boolean);
+        return `${label}: ${values.join(" · ")}`;
+    };
+    const values = [
+        `Parent pair ID: ${pair.unique_id || pair.id}`,
+        `Bird type: ${pairBirdType(pair) || "Unknown"}`,
+        `Breed: ${pair.breed || "Unknown"}`,
+        birdDetails("Cock", pair.male_id),
+        birdDetails("Hen", pair.female_id),
+        `Pair Loft / cage ID: ${pair.loft_id || "Not set"}`,
+        `Paired: ${pair.paired_at || "Unknown"}`
+    ];
+    if (pair.unpaired_at) values.push(`Unpaired: ${pair.unpaired_at}`);
+    return values.join("\n");
+}
+
+function synchronizeFosterEggs(sourcePair, eggs, existing) {
+    let fosterEggUpdatedStatus = "";
+    for (const egg of eggs) {
+        const previous = existing.get(egg.id);
+        const transferred = isTransferredToFosterStatus(egg.status);
+        const previousFosterEgg = previous && findFosterEggForSource(sourcePair.id, previous);
+        if (previousFosterEgg && transferred && previousFosterEgg.clutch.pair_id !== egg.foster_pair_id) {
+            removeFosterEggForSource(sourcePair.id, previous);
+            egg.foster_egg_id = "";
+        }
+        if (!transferred) {
+            if (previousFosterEgg) {
+                const fosterEgg = previousFosterEgg.egg;
+                fosterEgg.laid_date = egg.laid_date;
+                const sourceStatus = eggStatusCatalogValue(egg.status);
+                if (normalizeEggStatus(fosterEgg.status) !== normalizeEggStatus(sourceStatus)) {
+                    fosterEggUpdatedStatus = sourceStatus;
+                }
+                fosterEgg.status = sourceStatus;
+                fosterEgg.hatched_date = isHatchedEggStatus(sourceStatus) ? egg.hatched_date : "";
+                fosterEgg.chick_bird_id = egg.chick_bird_id || fosterEgg.chick_bird_id || "";
+            }
+            egg.foster_pair_id = previousFosterEgg?.clutch.pair_id || "";
+            egg.foster_egg_id = previousFosterEgg?.egg.id || "";
+            continue;
+        }
+        const existingFosterEgg = findFosterEggForSource(sourcePair.id, egg);
+        if (existingFosterEgg) {
+            egg.foster_egg_id = existingFosterEgg.egg.id;
+            existingFosterEgg.egg.fostered_from_pair_id = sourcePair.id;
+            existingFosterEgg.egg.fostered_from_egg_id = egg.id;
+            if (!existingFosterEgg.egg.chick_bird_id) {
+                existingFosterEgg.egg.laid_date = egg.laid_date;
+                existingFosterEgg.egg.status = eggStatusCatalogValue("Fostering");
+                existingFosterEgg.egg.hatched_date = "";
+            }
+            if (egg.chick_bird_id) existingFosterEgg.egg.chick_bird_id = egg.chick_bird_id;
+        } else {
+            const fosterEgg = addFosterEgg(egg.foster_pair_id, sourcePair, egg);
+            if (fosterEgg) egg.foster_egg_id = fosterEgg.id;
+        }
+    }
+    return fosterEggUpdatedStatus;
 }
 
 function saveClutch(pairId, clutchId) {
@@ -2292,7 +2576,10 @@ function saveClutch(pairId, clutchId) {
         const status = row.querySelector('[data-field="status"]').value;
         const catalogStatus = eggStatusCatalogValue(status);
         const hatchedStatus = isHatchedEggStatus(status);
+        const transferredStatus = isTransferredToFosterStatus(status);
         const hatched = row.querySelector('[data-field="hatched"]').value;
+        const comment = row.querySelector('[data-field="comment"]').value.trim();
+        const fosterPairId = transferredStatus ? row.querySelector('[data-field="foster-pair"]').value : "";
         if (!laid) {
             toast("Enter a laid date for every egg.");
             return null;
@@ -2301,11 +2588,37 @@ function saveClutch(pairId, clutchId) {
             toast("Select a status for every egg.");
             return null;
         }
+        const fosterPair = getPair(fosterPairId);
+        if (transferredStatus && (!fosterPair
+            || fosterPair.id === pair.id
+            || !fosterPair.is_foster
+            || !sameBirdType(fosterPair, pair))) {
+            toast("Select a different Foster-marked pair from the same bird type.");
+            return null;
+        }
         if (hatchedStatus && (!hatched || hatched < laid)) {
             toast("Enter a hatch date on or after the laid date for hatched eggs.");
             return null;
         }
         const old = existing.get(row.dataset.eggId);
+        if (isFosteringEggStatus(catalogStatus) && !isFosteringEggStatus(old?.status)) {
+            toast("Fostering status is assigned automatically when an egg is transferred to a Foster pair.");
+            return null;
+        }
+        const oldHasFosterOrigin = Boolean(old?.fostered_from_pair_id && old?.fostered_from_egg_id);
+        if (old
+            && (isFosteringEggStatus(old.status) || oldHasFosterOrigin)
+            && normalizeEggStatus(old.status) !== normalizeEggStatus(catalogStatus)) {
+            toast(isFosteringEggStatus(old.status) ? FOSTERING_STATUS_LOCKED_MESSAGE : FOSTERED_EGG_STATUS_LOCKED_MESSAGE);
+            return null;
+        }
+        const linkedFosterEgg = old && findFosterEggForSource(pair.id, old);
+        if (linkedFosterEgg
+            && (!transferredStatus || linkedFosterEgg.clutch.pair_id !== fosterPairId)
+            && linkedFosterEgg.egg.chick_bird_id) {
+            toast("This egg cannot be moved or returned because its Foster entry already has a recorded chick.");
+            return null;
+        }
         if (old?.chick_bird_id && !hatchedStatus) {
             toast("An egg with a recorded chick must remain marked as hatched.");
             return null;
@@ -2318,7 +2631,12 @@ function saveClutch(pairId, clutchId) {
             laid_date: laid,
             status: catalogStatus,
             hatched_date: hatchedStatus ? hatched : "",
-            chick_bird_id: old?.chick_bird_id || ""
+            comment,
+            foster_pair_id: fosterPairId,
+            foster_egg_id: old?.foster_egg_id || "",
+            chick_bird_id: old?.chick_bird_id || "",
+            fostered_from_pair_id: old?.fostered_from_pair_id || "",
+            fostered_from_egg_id: old?.fostered_from_egg_id || ""
         });
     }
     if (!clutch) {
@@ -2340,6 +2658,7 @@ function saveClutch(pairId, clutchId) {
         usedSuffixes.add(egg.code.slice(3));
     }
     clutch.eggs = eggs;
+    const fosterEggUpdatedStatus = synchronizeFosterEggs(pair, eggs, existing);
     pairToExpandAfterClutchSave = pair.id;
     try {
         persist();
@@ -2349,7 +2668,9 @@ function saveClutch(pairId, clutchId) {
         pairToExpandAfterClutchSave = "";
     }
     closeModal();
-    toast("Clutch saved.");
+    toast(fosterEggUpdatedStatus
+        ? `Clutch saved. Foster egg updated to ${fosterEggUpdatedStatus}.`
+        : "Clutch saved.");
     return clutch;
 }
 
@@ -2365,7 +2686,13 @@ function recordChickFromEditor(button) {
     const currentSnapshot = JSON.stringify([
         row.querySelector('[data-field="laid"]').value,
         eggStatusCatalogValue(row.querySelector('[data-field="status"]').value),
-        row.querySelector('[data-field="hatched"]').value
+        isHatchedEggStatus(row.querySelector('[data-field="status"]').value)
+            ? row.querySelector('[data-field="hatched"]').value
+            : "",
+        row.querySelector('[data-field="comment"]').value,
+        isTransferredToFosterStatus(row.querySelector('[data-field="status"]').value)
+            ? row.querySelector('[data-field="foster-pair"]').value
+            : ""
     ]);
     if (eggId && currentSnapshot === row.dataset.savedSnapshot) {
         recordChick(eggId);
@@ -2453,7 +2780,8 @@ function importedState(imported) {
         id: String(pair.id || uid()), male_id: String(pair.male_id || ""), female_id: String(pair.female_id || ""),
         breed: String(pair.breed || ""), bird_type: String(pair.bird_type || ""), loft_id: String(pair.loft_id || ""),
         paired_at: String(pair.paired_at || ""), unpaired_at: String(pair.unpaired_at || ""),
-        unique_id: String(pair.unique_id || ""), history: Array.isArray(pair.history) ? pair.history : []
+        unique_id: String(pair.unique_id || ""), history: Array.isArray(pair.history) ? pair.history : [],
+        is_foster: pair.is_foster === true || String(pair.is_foster || "").toLocaleLowerCase() === "true"
     }));
     const clutches = new Map();
     for (const row of imported.clutches || []) {
@@ -2464,7 +2792,10 @@ function importedState(imported) {
         clutches.get(row.clutch_id).eggs.push({
             id: String(row.egg_id), code: String(row.egg_code || ""), laid_date: String(row.laid_date || ""),
             status: String(row.status || "laid"), hatched_date: String(row.hatched_date || ""),
-            chick_bird_id: String(row.chick_bird_id || "")
+            chick_bird_id: String(row.chick_bird_id || ""), comment: String(row.comment || ""),
+            foster_pair_id: String(row.foster_pair_id || ""), foster_egg_id: String(row.foster_egg_id || ""),
+            fostered_from_pair_id: String(row.fostered_from_pair_id || ""),
+            fostered_from_egg_id: String(row.fostered_from_egg_id || "")
         });
     }
     result.clutches = [...clutches.values()];
@@ -2689,11 +3020,20 @@ document.addEventListener("click", event => {
     else if (action === "close-loft-page") closeLoftFormPage();
     else if (action === "enlarge-bird-photo") {
         const photo = button;
-        showPhotoLightbox(`Photo of ${photo.alt}`, photo.getAttribute("src"), photo.alt);
+        const form = photo.closest("#bird-form");
+        const bird = form?.dataset.birdId ? getBird(form.dataset.birdId) : null;
+        const details = [
+            bird?.unique_id || photo.dataset.birdId,
+            form?.elements.namedItem("sex")?.value || photo.dataset.birdSex
+        ].filter(Boolean).join(" · ");
+        const birdName = form?.elements.namedItem("name")?.value || photo.dataset.birdName || photo.alt;
+        showPhotoLightbox(birdName, photo.getAttribute("src"), birdName, details);
     }
     else if (action === "enlarge-loft-photo") {
         const photo = button;
-        showPhotoLightbox(`Photo of ${photo.alt}`, photo.getAttribute("src"), photo.alt);
+        const form = photo.closest("#loft-form");
+        const loftName = form?.elements.namedItem("name")?.value || photo.dataset.loftName || photo.alt;
+        showPhotoLightbox(loftName, photo.getAttribute("src"), loftName);
     }
     else if (action === "loft-qr") {
         const loft = getLoft(id);
@@ -2775,6 +3115,15 @@ document.addEventListener("click", event => {
         pairBreedSuggestionsOpen = false;
         render();
     } else if (action === "new-pair") openPairForm();
+    else if (action === "toggle-foster-pair") {
+        const selected = getPair(id);
+        if (!selected) {
+            toast("This breeding pair is no longer available.");
+            return;
+        }
+        selected.is_foster = !Boolean(selected.is_foster);
+        persist(selected.is_foster ? "Pair marked as Foster." : "Pair removed from Foster pairs.");
+    }
     else if (action === "edit-pair-loft") openPairLoftEditor(id);
     else if (action === "unpair") {
         if (!confirm("Unpair these birds? Existing clutches will be kept.")) return;
@@ -2877,7 +3226,7 @@ document.addEventListener("focusin", event => {
 });
 
 document.addEventListener("keydown", event => {
-    if (event.target.matches(".bird-square-photo[data-action='enlarge-bird-photo'], .loft-card-photo[data-action='enlarge-loft-photo']")
+    if (event.target.matches(".bird-square-photo[data-action='enlarge-bird-photo'], .loft-card-photo[data-action='enlarge-loft-photo'], .photo-preview[data-action='enlarge-bird-photo'], .photo-preview[data-action='enlarge-loft-photo']")
         && (event.key === "Enter" || event.key === " ")) {
         event.preventDefault();
         event.target.click();

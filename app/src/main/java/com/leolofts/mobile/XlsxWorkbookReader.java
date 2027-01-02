@@ -241,6 +241,7 @@ final class XlsxWorkbookReader {
             pair.put("unique_id", value(row, 8));
             String history = value(row, 9);
             pair.put("history", history.isEmpty() ? new JSONArray() : new JSONArray(history));
+            pair.put("is_foster", Boolean.parseBoolean(value(row, 10)));
             result.put(pair);
         }
         return result;
@@ -262,6 +263,11 @@ final class XlsxWorkbookReader {
             egg.put("chick_bird_id", value(row, 6));
             egg.put("egg_code", value(row, 7));
             egg.put("clutch_code", value(row, 8));
+            egg.put("comment", value(row, 9));
+            egg.put("foster_pair_id", value(row, 10));
+            egg.put("foster_egg_id", value(row, 11));
+            egg.put("fostered_from_pair_id", value(row, 12));
+            egg.put("fostered_from_egg_id", value(row, 13));
             result.put(egg);
         }
         return result;
