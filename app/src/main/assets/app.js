@@ -134,6 +134,7 @@ let breedingPairDetailsId = "";
 let pairChickDetailsId = "";
 let inhabitedLoftId = "";
 let inhabitedBirdId = "";
+const loftGroupOpenStates = new Map();
 let birdFormPageActive = false;
 let loftFormPageActive = false;
 let pendingBarcodeScanInput = null;
@@ -780,7 +781,14 @@ function render() {
     else if (pairBirdDetailsId) main.innerHTML = renderPairBirdDetails(pairBirdDetailsId);
     else if (breedingPairDetailsId) main.innerHTML = renderBreedingPairDetails(breedingPairDetailsId);
     else if (screen === "birds") main.innerHTML = renderBirds();
-    else if (screen === "lofts") main.innerHTML = renderLofts();
+    else if (screen === "lofts") {
+        main.innerHTML = renderLofts();
+        main.querySelectorAll("details.loft-type-group").forEach(panel => {
+            panel.addEventListener("toggle", () => {
+                loftGroupOpenStates.set(panel.dataset.loftType, panel.open);
+            });
+        });
+    }
     else if (screen === "pairs") {
         main.innerHTML = renderPairs();
         const filterPanel = main.querySelector("#breeding-filter-panel");
@@ -879,7 +887,9 @@ function renderLofts() {
     }
     const groupedLofts = [...groups.values()]
         .sort((first, second) => first.name.localeCompare(second.name))
-        .map(group => `<details class="bird-type-group" ${term ? "open" : ""}>
+        .map(group => {
+            const groupKey = group.name.toLocaleLowerCase();
+            return `<details class="bird-type-group loft-type-group" data-loft-type="${escapeHtml(groupKey)}" ${loftGroupOpenStates.get(groupKey) ? "open" : ""}>
             <summary class="bird-type-group-header"><h3>${escapeHtml(group.name)}</h3><span class="bird-group-count">${group.lofts.length} ${group.lofts.length === 1 ? "loft" : "lofts"}</span></summary>
             <div class="loft-card-grid">${group.lofts.slice().sort((first, second) => first.name.localeCompare(second.name)).map(loft => {
                 const birdsInLoft = loftBirds(loft);
@@ -899,7 +909,8 @@ function renderLofts() {
                     </div>
                 </article>`;
             }).join("")}</div>
-        </details>`).join("");
+        </details>`;
+        }).join("");
     return `<div class="page-heading"><h2>Loft collection <span class="pill">${lofts.length}</span></h2><button class="button" data-action="new-loft">＋ Add loft</button></div>
         <div class="search-with-scan"><input id="loft-search" class="search" type="search" placeholder="Search name, loft ID, type or status" value="${escapeHtml(term)}">${barcodeScanButton("loft-search", "Scan to search Lofts")}</div>
         ${groupedLofts || `<div class="empty">${data.lofts.length ? "No lofts match your search." : "No lofts yet. Add a loft to get started."}</div>`}`;

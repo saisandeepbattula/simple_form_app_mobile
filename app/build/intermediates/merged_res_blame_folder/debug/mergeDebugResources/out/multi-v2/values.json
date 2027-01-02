@@ -4,111 +4,7 @@
             "outputFile": "com.leolofts.mobile.app-mergeDebugResources-17:/values/values.xml",
             "map": [
                 {
-                    "source": "D:\\Projects\\simple_form_app_mobile\\app\\src\\main\\res\\values\\styles.xml",
-                    "from": {
-                        "startLines": "1",
-                        "startColumns": "4",
-                        "startOffsets": "17",
-                        "endLines": "10",
-                        "endColumns": "12",
-                        "endOffsets": "623"
-                    },
-                    "to": {
-                        "startLines": "137",
-                        "startColumns": "4",
-                        "startOffsets": "8861",
-                        "endLines": "146",
-                        "endColumns": "12",
-                        "endOffsets": "9458"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\saisa\\.gradle\\caches\\8.13\\transforms\\02b009f9553812ba3739515548156b24\\transformed\\activity-1.10.1\\res\\values\\values.xml",
-                    "from": {
-                        "startLines": "2,3",
-                        "startColumns": "4,4",
-                        "startOffsets": "55,97",
-                        "endColumns": "41,59",
-                        "endOffsets": "92,152"
-                    },
-                    "to": {
-                        "startLines": "78,99",
-                        "startColumns": "4,4",
-                        "startOffsets": "4803,5904",
-                        "endColumns": "41,59",
-                        "endOffsets": "4840,5959"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\saisa\\.gradle\\caches\\8.13\\transforms\\5006ae1a9b4aefd2973a6ccf2b33ef60\\transformed\\savedstate-1.2.1\\res\\values\\values.xml",
-                    "from": {
-                        "startLines": "2",
-                        "startColumns": "4",
-                        "startOffsets": "55",
-                        "endColumns": "53",
-                        "endOffsets": "104"
-                    },
-                    "to": {
-                        "startLines": "100",
-                        "startColumns": "4",
-                        "startOffsets": "5964",
-                        "endColumns": "53",
-                        "endOffsets": "6013"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\saisa\\.gradle\\caches\\8.13\\transforms\\d6a6609be3abdf8374b0266aed4c9246\\transformed\\startup-runtime-1.1.1\\res\\values\\values.xml",
-                    "from": {
-                        "startLines": "2",
-                        "startColumns": "4",
-                        "startOffsets": "55",
-                        "endColumns": "82",
-                        "endOffsets": "133"
-                    },
-                    "to": {
-                        "startLines": "112",
-                        "startColumns": "4",
-                        "startOffsets": "6587",
-                        "endColumns": "82",
-                        "endOffsets": "6665"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\saisa\\.gradle\\caches\\8.13\\transforms\\9469bba7ff6331f53a6bb352e51fb0ff\\transformed\\core-viewtree-1.0.0\\res\\values\\values.xml",
-                    "from": {
-                        "startLines": "2",
-                        "startColumns": "4",
-                        "startOffsets": "55",
-                        "endColumns": "42",
-                        "endOffsets": "93"
-                    },
-                    "to": {
-                        "startLines": "97",
-                        "startColumns": "4",
-                        "startOffsets": "5818",
-                        "endColumns": "42",
-                        "endOffsets": "5856"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\saisa\\.gradle\\caches\\8.13\\transforms\\e5ae66fe9f4fee57533e2a06a3204c54\\transformed\\lifecycle-runtime-2.6.2\\res\\values\\values.xml",
-                    "from": {
-                        "startLines": "2",
-                        "startColumns": "4",
-                        "startOffsets": "55",
-                        "endColumns": "42",
-                        "endOffsets": "93"
-                    },
-                    "to": {
-                        "startLines": "98",
-                        "startColumns": "4",
-                        "startOffsets": "5861",
-                        "endColumns": "42",
-                        "endOffsets": "5899"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\saisa\\.gradle\\caches\\8.13\\transforms\\24f3e8f68bdd9459bd52d3bf04905c3d\\transformed\\core-1.16.0\\res\\values\\values.xml",
+                    "source": "C:\\Users\\saisa\\.gradle\\caches\\9.5.0\\transforms\\90b31d4110e1c0e67bd2e03298039c02\\transformed\\core-1.16.0\\res\\values\\values.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,100,101,105,106,107,108,114,124,159,180,213",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
@@ -127,7 +23,24 @@
                     }
                 },
                 {
-                    "source": "C:\\Users\\saisa\\.gradle\\caches\\8.13\\transforms\\442678713beeb641644a4dcadae5708b\\transformed\\zxing-android-embedded-4.3.0\\res\\values\\values.xml",
+                    "source": "C:\\Users\\saisa\\.gradle\\caches\\9.5.0\\transforms\\a33b4bdd5d869658b10ed113f828114a\\transformed\\savedstate-1.2.1\\res\\values\\values.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "53",
+                        "endOffsets": "104"
+                    },
+                    "to": {
+                        "startLines": "100",
+                        "startColumns": "4",
+                        "startOffsets": "5964",
+                        "endColumns": "53",
+                        "endOffsets": "6013"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\saisa\\.gradle\\caches\\9.5.0\\transforms\\2dab75bcbe25e82e075c40ac4db6388a\\transformed\\zxing-android-embedded-4.3.0\\res\\values\\values.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,38,48,55",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
@@ -146,7 +59,58 @@
                     }
                 },
                 {
-                    "source": "D:\\Projects\\simple_form_app_mobile\\app\\src\\main\\res\\values\\strings.xml",
+                    "source": "C:\\Users\\saisa\\.gradle\\caches\\9.5.0\\transforms\\fab677a063bf70c1d61a497e7914249a\\transformed\\startup-runtime-1.1.1\\res\\values\\values.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "82",
+                        "endOffsets": "133"
+                    },
+                    "to": {
+                        "startLines": "112",
+                        "startColumns": "4",
+                        "startOffsets": "6587",
+                        "endColumns": "82",
+                        "endOffsets": "6665"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\saisa\\.gradle\\caches\\9.5.0\\transforms\\f9f812b86cd8465f9c67077144e1888a\\transformed\\core-viewtree-1.0.0\\res\\values\\values.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "42",
+                        "endOffsets": "93"
+                    },
+                    "to": {
+                        "startLines": "97",
+                        "startColumns": "4",
+                        "startOffsets": "5818",
+                        "endColumns": "42",
+                        "endOffsets": "5856"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\saisa\\.gradle\\caches\\9.5.0\\transforms\\310322c47fd2a9cff7df0c4b45618880\\transformed\\activity-1.10.1\\res\\values\\values.xml",
+                    "from": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,97",
+                        "endColumns": "41,59",
+                        "endOffsets": "92,152"
+                    },
+                    "to": {
+                        "startLines": "78,99",
+                        "startColumns": "4,4",
+                        "startOffsets": "4803,5904",
+                        "endColumns": "41,59",
+                        "endOffsets": "4840,5959"
+                    }
+                },
+                {
+                    "source": "D:\\Projects\\GIT\\simple_form_app_mobile\\app\\src\\main\\res\\values\\strings.xml",
                     "from": {
                         "startLines": "1",
                         "startColumns": "4",
@@ -163,7 +127,24 @@
                     }
                 },
                 {
-                    "source": "C:\\Users\\saisa\\.gradle\\caches\\8.13\\transforms\\23a24450aa3e0038e2e2cdd86aac670f\\transformed\\lifecycle-viewmodel-2.6.2\\res\\values\\values.xml",
+                    "source": "C:\\Users\\saisa\\.gradle\\caches\\9.5.0\\transforms\\2c7a87fd220eaf2fe466d8c0f8821889\\transformed\\lifecycle-runtime-2.6.2\\res\\values\\values.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "42",
+                        "endOffsets": "93"
+                    },
+                    "to": {
+                        "startLines": "98",
+                        "startColumns": "4",
+                        "startOffsets": "5861",
+                        "endColumns": "42",
+                        "endOffsets": "5899"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\saisa\\.gradle\\caches\\9.5.0\\transforms\\fca1db4e808b83ea9bf04b4f83984966\\transformed\\lifecycle-viewmodel-2.6.2\\res\\values\\values.xml",
                     "from": {
                         "startLines": "2",
                         "startColumns": "4",
@@ -177,6 +158,25 @@
                         "startOffsets": "6018",
                         "endColumns": "49",
                         "endOffsets": "6063"
+                    }
+                },
+                {
+                    "source": "D:\\Projects\\GIT\\simple_form_app_mobile\\app\\src\\main\\res\\values\\styles.xml",
+                    "from": {
+                        "startLines": "1",
+                        "startColumns": "4",
+                        "startOffsets": "17",
+                        "endLines": "10",
+                        "endColumns": "12",
+                        "endOffsets": "623"
+                    },
+                    "to": {
+                        "startLines": "137",
+                        "startColumns": "4",
+                        "startOffsets": "8861",
+                        "endLines": "146",
+                        "endColumns": "12",
+                        "endOffsets": "9458"
                     }
                 }
             ]

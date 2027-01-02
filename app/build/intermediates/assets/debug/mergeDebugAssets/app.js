@@ -125,9 +125,6 @@ let pairBreedSuggestionsOpen = false;
 let pairFiltersOpen = false;
 let pairToExpandAfterClutchSave = "";
 let pairToExpandAfterDetails = "";
-let loftSearchTerm = "";
-let loftOpenTypeKeys = new Set();
-let loftReturnState = null;
 let birdBreedActiveIndex = -1;
 let birdBreedSuggestionsOpen = false;
 let pairCreationPageActive = false;
@@ -137,6 +134,7 @@ let breedingPairDetailsId = "";
 let pairChickDetailsId = "";
 let inhabitedLoftId = "";
 let inhabitedBirdId = "";
+const loftGroupOpenStates = new Map();
 let birdFormPageActive = false;
 let loftFormPageActive = false;
 let pendingBarcodeScanInput = null;
@@ -406,7 +404,6 @@ function setScreen(value) {
     pairChickDetailsId = "";
     inhabitedLoftId = "";
     inhabitedBirdId = "";
-    loftReturnState = null;
     birdFormPageActive = false;
     loftFormPageActive = false;
     if (value !== "pairs") pairBreedSuggestionsOpen = false;
@@ -786,10 +783,9 @@ function render() {
     else if (screen === "birds") main.innerHTML = renderBirds();
     else if (screen === "lofts") {
         main.innerHTML = renderLofts();
-        main.querySelectorAll(".loft-type-group").forEach(group => {
-            group.addEventListener("toggle", () => {
-                if (group.open) loftOpenTypeKeys.add(group.dataset.loftTypeKey);
-                else loftOpenTypeKeys.delete(group.dataset.loftTypeKey);
+        main.querySelectorAll("details.loft-type-group").forEach(panel => {
+            panel.addEventListener("toggle", () => {
+                loftGroupOpenStates.set(panel.dataset.loftType, panel.open);
             });
         });
     }
@@ -864,7 +860,7 @@ function renderBirds() {
 }
 
 function renderLofts() {
-    const term = loftSearchTerm.trim().toLocaleLowerCase();
+    const term = document.getElementById("loft-search")?.value.trim().toLocaleLowerCase() || "";
     const lofts = data.lofts.filter(loft => {
         const loftId = String(loft.loft_id || "").trim().toLocaleUpperCase();
         const birds = loftBirds(loft);
@@ -891,13 +887,15 @@ function renderLofts() {
     }
     const groupedLofts = [...groups.values()]
         .sort((first, second) => first.name.localeCompare(second.name))
-        .map(group => `<details class="bird-type-group loft-type-group" data-loft-type-key="${escapeHtml(group.name.toLocaleLowerCase())}" ${term || loftOpenTypeKeys.has(group.name.toLocaleLowerCase()) ? "open" : ""}>
+        .map(group => {
+            const groupKey = group.name.toLocaleLowerCase();
+            return `<details class="bird-type-group loft-type-group" data-loft-type="${escapeHtml(groupKey)}" ${loftGroupOpenStates.get(groupKey) ? "open" : ""}>
             <summary class="bird-type-group-header"><h3>${escapeHtml(group.name)}</h3><span class="bird-group-count">${group.lofts.length} ${group.lofts.length === 1 ? "loft" : "lofts"}</span></summary>
             <div class="loft-card-grid">${group.lofts.slice().sort((first, second) => first.name.localeCompare(second.name)).map(loft => {
                 const birdsInLoft = loftBirds(loft);
                 const occupied = birdsInLoft.length > 0;
                 const idAndStatus = [loft.loft_id, loft.loft_status || "Not set"].filter(Boolean).join(", ");
-                return `<article class="bird-square-tile loft-square-tile ${occupied ? "occupied" : "vacant"} ${loft.multi_birds_allowed ? "multi-birds-allowed" : ""} ${loft.photo ? "has-photo" : "has-placeholder"}" data-loft-record-id="${escapeHtml(loft.id)}">
+                return `<article class="bird-square-tile loft-square-tile ${occupied ? "occupied" : "vacant"} ${loft.multi_birds_allowed ? "multi-birds-allowed" : ""} ${loft.photo ? "has-photo" : "has-placeholder"}">
                     ${loft.photo ? `<img class="bird-square-photo loft-card-photo" src="${escapeHtml(loft.photo)}" alt="${escapeHtml(loft.name)}" role="button" tabindex="0" data-action="enlarge-loft-photo" aria-label="View larger image of ${escapeHtml(loft.name)}">` : `<div class="bird-square-placeholder" role="img" aria-label="No image available"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="8.5" cy="9" r="1.5"></circle><path d="m21 15-5-5L5 20"></path></svg><span>No image</span></div>`}
                     <h3>${escapeHtml(loft.name)}</h3>
                     <p class="bird-square-description">${escapeHtml(idAndStatus)}</p>
@@ -911,42 +909,11 @@ function renderLofts() {
                     </div>
                 </article>`;
             }).join("")}</div>
-        </details>`).join("");
+        </details>`;
+        }).join("");
     return `<div class="page-heading"><h2>Loft collection <span class="pill">${lofts.length}</span></h2><button class="button" data-action="new-loft">＋ Add loft</button></div>
         <div class="search-with-scan"><input id="loft-search" class="search" type="search" placeholder="Search name, loft ID, type or status" value="${escapeHtml(term)}">${barcodeScanButton("loft-search", "Scan to search Lofts")}</div>
         ${groupedLofts || `<div class="empty">${data.lofts.length ? "No lofts match your search." : "No lofts yet. Add a loft to get started."}</div>`}`;
-}
-
-function captureLoftReturnState(loftId) {
-    const search = document.getElementById("loft-search");
-    if (search) loftSearchTerm = search.value;
-    loftOpenTypeKeys = new Set([...document.querySelectorAll("#app-main .loft-type-group[open]")]
-        .map(group => group.dataset.loftTypeKey));
-    loftReturnState = {
-        loftId,
-        openTypeKeys: [...loftOpenTypeKeys],
-        search: loftSearchTerm,
-        scrollY: window.scrollY
-    };
-}
-
-function returnToLoftList() {
-    const savedState = loftReturnState;
-    if (savedState) {
-        loftSearchTerm = savedState.search;
-        loftOpenTypeKeys = new Set(savedState.openTypeKeys);
-    }
-    inhabitedBirdId = "";
-    inhabitedLoftId = "";
-    render();
-    if (!savedState) return;
-    requestAnimationFrame(() => {
-        const loftTile = [...document.querySelectorAll("#app-main .loft-square-tile")]
-            .find(tile => tile.dataset.loftRecordId === savedState.loftId);
-        if (loftTile) loftTile.scrollIntoView({ block: "center", behavior: "auto" });
-        else window.scrollTo(0, savedState.scrollY);
-        loftReturnState = null;
-    });
 }
 
 function buildLoftQrPayload(loft) {
@@ -2646,7 +2613,8 @@ window.handleAndroidBack = () => {
         return true;
     }
     if (inhabitedLoftId) {
-        returnToLoftList();
+        inhabitedLoftId = "";
+        render();
         return true;
     }
     if (pairCreationPageActive) {
@@ -2746,7 +2714,6 @@ document.addEventListener("click", event => {
     else if (action === "inhabited") {
         const loft = getLoft(id);
         if (!loft) return;
-        captureLoftReturnState(loft.id);
         inhabitedLoftId = loft.id;
         inhabitedBirdId = "";
         render();
@@ -2764,7 +2731,9 @@ document.addEventListener("click", event => {
         render();
     }
     else if (action === "close-inhabited-birds") {
-        returnToLoftList();
+        inhabitedBirdId = "";
+        inhabitedLoftId = "";
+        render();
     }
     else if (action === "new-bird") openBirdForm();
     else if (action === "edit-bird") openBirdForm(getBird(id));
@@ -3042,7 +3011,6 @@ document.addEventListener("input", event => {
         search.setSelectionRange(cursor, cursor);
     } else if (event.target.id === "loft-search") {
         const cursor = event.target.selectionStart;
-        loftSearchTerm = event.target.value;
         render();
         const search = document.getElementById("loft-search");
         search.focus();
